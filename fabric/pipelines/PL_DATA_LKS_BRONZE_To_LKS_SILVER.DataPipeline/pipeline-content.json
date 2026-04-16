@@ -1,0 +1,276 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "ACT_ITRC_FIL_SILVER",
+        "type": "Filter",
+        "dependsOn": [],
+        "typeProperties": {
+          "items": {
+            "value": "@pipeline().parameters.metadata",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@and(equals(item().target_container,'silver'),equals(item().active,'1'))",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "ACT_ITRC_FIL_UPINSRT",
+        "description": "1 --> truncate insert \n0 --> update insert",
+        "type": "Filter",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_FIL_SILVER",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('ACT_ITRC_FIL_SILVER').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@and(\n    equals(item().full_load,'0'),\n    not(equals(item().full_refresh_freq,toUpper(formatDateTime(pipeline().TriggerTime,'dddd')))\n    )\n)",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "ACT_ITRC_FIL_TRNINSRT",
+        "description": "1 --> truncate insert \n0 --> update insert",
+        "type": "Filter",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_FIL_SILVER",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('ACT_ITRC_FIL_SILVER').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@or(\n    equals(item().full_load,'1'),\n    equals(item().full_refresh_freq,toUpper(formatDateTime(pipeline().TriggerTime,'dddd')))\n    )",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "ACT_NB_UPDATE_CONTROL_TABLE",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_FOR_CURATE_SILVER_TRNINSRT",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "ACT_ITRC_FOR_CURATE_SILVER_UPSRT",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": {
+            "value": "@pipeline().parameters.update_notebook",
+            "type": "Expression"
+          },
+          "workspaceId": {
+            "value": "@pipeline().parameters.workspace",
+            "type": "Expression"
+          },
+          "parameters": {
+            "bronze_lhs": {
+              "value": {
+                "value": "@pipeline().parameters.bronze_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "workspace": {
+              "value": {
+                "value": "@pipeline().parameters.workspace",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "table_name": {
+              "value": {
+                "value": "CONTROL",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "metadata": {
+              "value": {
+                "value": "@string(activity('ACT_ITRC_FIL_SILVER').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "name": "ACT_ITRC_FOR_CURATE_SILVER_TRNINSRT",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_FIL_TRNINSRT",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": {
+            "value": "@pipeline().parameters.itrc_for_curate_silver_trinsrt",
+            "type": "Expression"
+          },
+          "workspaceId": {
+            "value": "@pipeline().parameters.workspace",
+            "type": "Expression"
+          },
+          "parameters": {
+            "metadata": {
+              "value": {
+                "value": "@string(activity('ACT_ITRC_FIL_TRNINSRT').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "workspace": {
+              "value": {
+                "value": "@pipeline().parameters.workspace",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "bronze_lhs": {
+              "value": {
+                "value": "@pipeline().parameters.bronze_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "silver_lhs": {
+              "value": {
+                "value": "@pipeline().parameters.silver_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "name": "ACT_ITRC_FOR_CURATE_SILVER_UPSRT",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_FIL_UPINSRT",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": {
+            "value": "@pipeline().parameters.itrc_for_curate_silver_upinsrt",
+            "type": "Expression"
+          },
+          "workspaceId": {
+            "value": "@pipeline().parameters.workspace",
+            "type": "Expression"
+          },
+          "parameters": {
+            "metadata": {
+              "value": {
+                "value": "@string(activity('ACT_ITRC_FIL_UPINSRT').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "workspace": {
+              "value": {
+                "value": "@pipeline().parameters.workspace",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "bronze_lhs": {
+              "value": {
+                "value": "@pipeline().parameters.bronze_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "silver_lhs": {
+              "value": {
+                "value": "@pipeline().parameters.silver_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "bronze_lhs": {
+        "type": "string"
+      },
+      "silver_lhs": {
+        "type": "string"
+      },
+      "workspace": {
+        "type": "string"
+      },
+      "metadata": {
+        "type": "array"
+      },
+      "optimize_table": {
+        "type": "string"
+      },
+      "update_notebook": {
+        "type": "string"
+      },
+      "itrc_for_curate_silver_trinsrt": {
+        "type": "string"
+      },
+      "itrc_for_curate_silver_upinsrt": {
+        "type": "string"
+      }
+    }
+  }
+}

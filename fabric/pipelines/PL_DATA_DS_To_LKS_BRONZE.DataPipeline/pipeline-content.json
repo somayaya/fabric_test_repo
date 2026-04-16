@@ -1,0 +1,309 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "GetMetadata",
+        "typeProperties": {
+          "datasetSettings": {
+            "type": "LakehouseTable",
+            "typeProperties": {
+              "table": "CONTROL"
+            },
+            "schema": [],
+            "linkedService": {
+              "name": "BRONZE_LKS",
+              "properties": {
+                "type": "Lakehouse",
+                "typeProperties": {
+                  "artifactId": "52c1e662-cd05-a5e5-402c-eb9cc736dbd2",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000",
+                  "rootFolder": "Tables"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "fieldList": [
+            "exists"
+          ]
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "ACT_GET_LKP_CONTROL_TABLE",
+        "dependsOn": []
+      },
+      {
+        "type": "IfCondition",
+        "typeProperties": {
+          "expression": {
+            "value": "@activity('ACT_GET_LKP_CONTROL_TABLE').output.exists",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "type": "ExecutePipeline",
+              "typeProperties": {
+                "pipeline": {
+                  "referenceName": "d094cfc3-ac72-8f0d-4f57-19df78354194",
+                  "type": "PipelineReference"
+                },
+                "parameters": {
+                  "workspace": {
+                    "value": "@pipeline().parameters.workspace",
+                    "type": "Expression"
+                  },
+                  "bronze_lhs": {
+                    "value": "@pipeline().parameters.bronze_lhs",
+                    "type": "Expression"
+                  },
+                  "metadata": {
+                    "value": "@activity('ACT_ITRC_FIL_BRONZE').output.value",
+                    "type": "Expression"
+                  },
+                  "bronze_notebook": {
+                    "value": "@pipeline().parameters.bronze_notebook",
+                    "type": "Expression"
+                  },
+                  "control": {
+                    "value": "@activity('ACT_GEN_LKP_CONTROL_TABLE').output.value",
+                    "type": "Expression"
+                  }
+                },
+                "waitOnCompletion": true
+              },
+              "policy": {
+                "secureInput": false
+              },
+              "name": "ACT_GEN_EPIPE_PL_SQL_DB_BRONZE",
+              "dependsOn": [
+                {
+                  "activity": "ACT_GEN_LKP_CONTROL_TABLE",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Lookup",
+              "typeProperties": {
+                "source": {
+                  "type": "LakehouseTableSource"
+                },
+                "datasetSettings": {
+                  "type": "LakehouseTable",
+                  "typeProperties": {
+                    "table": "CONTROL"
+                  },
+                  "schema": [],
+                  "linkedService": {
+                    "name": "BRONZE_LKS",
+                    "properties": {
+                      "type": "Lakehouse",
+                      "typeProperties": {
+                        "artifactId": "52c1e662-cd05-a5e5-402c-eb9cc736dbd2",
+                        "workspaceId": "00000000-0000-0000-0000-000000000000",
+                        "rootFolder": "Tables"
+                      },
+                      "annotations": []
+                    }
+                  },
+                  "annotations": []
+                },
+                "firstRowOnly": false
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "ACT_GEN_LKP_CONTROL_TABLE",
+              "dependsOn": []
+            }
+          ],
+          "ifFalseActivities": [
+            {
+              "type": "ExecutePipeline",
+              "typeProperties": {
+                "pipeline": {
+                  "referenceName": "34ce6013-7f0c-ba8c-4ea8-92f3b5221f3a",
+                  "type": "PipelineReference"
+                },
+                "parameters": {
+                  "workspace": {
+                    "value": "@pipeline().parameters.workspace",
+                    "type": "Expression"
+                  },
+                  "bronze_lhs": {
+                    "value": "@pipeline().parameters.bronze_lhs",
+                    "type": "Expression"
+                  },
+                  "metadata": {
+                    "value": "@activity('ACT_ITRC_FIL_BRONZE').output.value",
+                    "type": "Expression"
+                  },
+                  "bronze_notebook": {
+                    "value": "@pipeline().parameters.bronze_notebook",
+                    "type": "Expression"
+                  }
+                },
+                "waitOnCompletion": true
+              },
+              "policy": {
+                "secureInput": false
+              },
+              "name": "ACT_GEN_EPIPE_PL_INIT_SQL_DB_BRONZE_INIT",
+              "dependsOn": []
+            }
+          ]
+        },
+        "name": "ACT_ITRC_IF_CHECK_INIT_LOAD",
+        "description": "Checks for first time of running the pipeline ",
+        "dependsOn": [
+          {
+            "activity": "ACT_GET_LKP_CONTROL_TABLE",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "ACT_ITRC_FIL_BRONZE",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": {
+            "value": "@pipeline().parameters.bronze_views",
+            "type": "Expression"
+          },
+          "workspaceId": {
+            "value": "@pipeline().parameters.workspace",
+            "type": "Expression"
+          },
+          "parameters": {
+            "metadata": {
+              "value": {
+                "value": "@string(activity('ACT_ITRC_FIL_BRONZE').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "workspace": {
+              "value": {
+                "value": "@pipeline().parameters.workspace",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "bronze_lhs": {
+              "value": {
+                "value": "@pipeline().parameters.bronze_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "year": {
+              "value": {
+                "value": "@{formatDateTime(pipeline().TriggerTime,'yyyy')}",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "month": {
+              "value": {
+                "value": "@{formatDateTime(pipeline().TriggerTime,'MM')}",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "day": {
+              "value": {
+                "value": "@{formatDateTime(pipeline().TriggerTime,'dd')}",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "NB_CREATE_BRONZE_VIEWS",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_IF_CHECK_INIT_LOAD",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "ACT_ITRC_FIL_BRONZE",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Filter",
+        "typeProperties": {
+          "items": {
+            "value": "@pipeline().parameters.metadata",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@equals(item().target_container, 'bronze')",
+            "type": "Expression"
+          }
+        },
+        "name": "ACT_ITRC_FIL_BRONZE",
+        "dependsOn": []
+      }
+    ],
+    "parameters": {
+      "bronze_lhs": {
+        "type": "string"
+      },
+      "bronze_notebook": {
+        "type": "string"
+      },
+      "workspace": {
+        "type": "string"
+      },
+      "metadata": {
+        "type": "array"
+      },
+      "env_workspace_name": {
+        "type": "string"
+      },
+      "bronze_views": {
+        "type": "String"
+      }
+    },
+    "variables": {
+      "target_object_name": {
+        "type": "String"
+      },
+      "target_container": {
+        "type": "String"
+      }
+    }
+  }
+}

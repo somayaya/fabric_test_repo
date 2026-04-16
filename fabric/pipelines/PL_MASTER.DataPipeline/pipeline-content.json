@@ -1,0 +1,241 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "f287a139-d07a-8a25-4cc2-0be2d8aa78da",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "NB_GET_CUS_ENV_METADATA",
+        "description": "gets customer environment metadata ",
+        "dependsOn": []
+      },
+      {
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "c9a48d8a-60bb-486d-a55e-d46b4eb43037",
+            "type": "PipelineReference"
+          },
+          "parameters": {
+            "bronze_lhs": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).bronze_lhs",
+              "type": "Expression"
+            },
+            "bronze_notebook": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).bronze_notebook",
+              "type": "Expression"
+            },
+            "workspace": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).workspace",
+              "type": "Expression"
+            },
+            "metadata": {
+              "value": "@activity('ACT_GEN_LKP_CONFIG_METADATA').output.value",
+              "type": "Expression"
+            },
+            "env_workspace_name": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).customer",
+              "type": "Expression"
+            },
+            "bronze_views": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).bronze_views",
+              "type": "Expression"
+            }
+          },
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "secureInput": false
+        },
+        "name": "ACT_GEN_EPIPE_PL_DATA_DS_SQL_To_LKS_BRONZE",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": [
+          {
+            "activity": "ACT_GEN_LKP_CONFIG_METADATA",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "NB_GET_CUS_ENV_METADATA",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "7037a1c0-4231-4879-b440-78f6b87f178b",
+            "type": "PipelineReference"
+          },
+          "parameters": {
+            "bronze_lhs": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).bronze_lhs",
+              "type": "Expression"
+            },
+            "silver_lhs": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).silver_lhs",
+              "type": "Expression"
+            },
+            "workspace": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).workspace",
+              "type": "Expression"
+            },
+            "metadata": {
+              "value": "@activity('ACT_GEN_LKP_CONFIG_METADATA').output.value",
+              "type": "Expression"
+            },
+            "optimize_table": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).optimize_table",
+              "type": "Expression"
+            },
+            "update_notebook": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).update_notebook",
+              "type": "Expression"
+            },
+            "itrc_for_curate_silver_trinsrt": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).itrc_for_curate_silver_trinsrt",
+              "type": "Expression"
+            },
+            "itrc_for_curate_silver_upinsrt": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).itrc_for_curate_silver_upinsrt",
+              "type": "Expression"
+            }
+          },
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "secureInput": false
+        },
+        "name": "ACT_GEN_EPIPE_PL_DATA_LKS_BRONZE_To_LKS_SILVER",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": [
+          {
+            "activity": "ACT_GEN_EPIPE_PL_DATA_DS_SQL_To_LKS_BRONZE",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "40bd83ed-b39c-9f1a-4cae-0ef9cadd7c8d",
+            "type": "PipelineReference"
+          },
+          "parameters": {
+            "silver_lhs": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).silver_lhs",
+              "type": "Expression"
+            },
+            "gold_lhs": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).gold_lhs",
+              "type": "Expression"
+            },
+            "workspace": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).workspace",
+              "type": "Expression"
+            },
+            "metadata": {
+              "value": "@activity('ACT_GEN_LKP_CONFIG_METADATA').output.value",
+              "type": "Expression"
+            },
+            "silver_views": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).silver_views",
+              "type": "Expression"
+            },
+            "optimize_table": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).optimize_table",
+              "type": "Expression"
+            },
+            "itrc_for_curate_gold": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).itrc_for_curate_gold",
+              "type": "Expression"
+            },
+            "bronze_lhs": {
+              "value": "@json(activity('NB_GET_CUS_ENV_METADATA').output.result.exitValue).bronze_lhs",
+              "type": "Expression"
+            }
+          },
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "secureInput": false
+        },
+        "name": "ACT_GEN_EPIPE_PL_DATA_LKS_SILVER_To_LKS_GOLD",
+        "dependsOn": [
+          {
+            "activity": "ACT_GEN_EPIPE_PL_DATA_LKS_BRONZE_To_LKS_SILVER",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "ExcelSource",
+            "storeSettings": {
+              "type": "LakehouseReadSettings",
+              "recursive": true,
+              "enablePartitionDiscovery": false
+            }
+          },
+          "datasetSettings": {
+            "type": "Excel",
+            "typeProperties": {
+              "location": {
+                "type": "LakehouseLocation",
+                "fileName": "metadata _adstat kept.xlsx"
+              },
+              "sheetName": "metadata",
+              "firstRowAsHeader": true
+            },
+            "schema": [],
+            "linkedService": {
+              "name": "BRONZE_LKS",
+              "properties": {
+                "type": "Lakehouse",
+                "typeProperties": {
+                  "artifactId": "52c1e662-cd05-a5e5-402c-eb9cc736dbd2",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000",
+                  "rootFolder": "Files"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "ACT_GEN_LKP_CONFIG_METADATA",
+        "dependsOn": []
+      }
+    ]
+  }
+}

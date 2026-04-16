@@ -1,0 +1,332 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "ACT_ITRC_FIL_GOLD",
+        "type": "Filter",
+        "dependsOn": [],
+        "typeProperties": {
+          "items": {
+            "value": "@pipeline().parameters.metadata",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@equals(item().target_container,'gold')",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "ACT_ITRC_FIL_GOLD_STEP_1",
+        "description": "1--> the gold layer step load as the table doesn't depend on any other table from gold ",
+        "type": "Filter",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_FIL_GOLD",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('ACT_ITRC_FIL_GOLD').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@and(equals(item().gold_step,'1'),equals(item().active,'1'))",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "ACT_ITRC_FIL_GOLD_STEP_2",
+        "description": "2--> the gold layer step load as the table depends on other table from gold ",
+        "type": "Filter",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_FIL_GOLD",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('ACT_ITRC_FIL_GOLD').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@and(equals(item().gold_step,'2'),equals(item().active,'1'))",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "NB_CREATE_SILVER_VIEWS_ST_1",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_FIL_GOLD_STEP_1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": {
+            "value": "@pipeline().parameters.silver_views",
+            "type": "Expression"
+          },
+          "workspaceId": {
+            "value": "@pipeline().parameters.workspace",
+            "type": "Expression"
+          },
+          "parameters": {
+            "metadata": {
+              "value": {
+                "value": "@string(activity('ACT_ITRC_FIL_GOLD_STEP_1').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "workspace": {
+              "value": {
+                "value": "@pipeline().parameters.workspace",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "lakehouse": {
+              "value": {
+                "value": "@pipeline().parameters.silver_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          },
+          "sessionTag": "highcon"
+        }
+      },
+      {
+        "name": "NB_CREATE_SILVER_VIEWS_ST_2",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "ACT_ITRC_FIL_GOLD_STEP_2",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "NB_ITRC_FOR_CURATE_GOLD",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": {
+            "value": "@pipeline().parameters.silver_views",
+            "type": "Expression"
+          },
+          "workspaceId": {
+            "value": "@pipeline().parameters.workspace",
+            "type": "Expression"
+          },
+          "parameters": {
+            "metadata": {
+              "value": {
+                "value": "@string(activity('ACT_ITRC_FIL_GOLD_STEP_2').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "workspace": {
+              "value": {
+                "value": "@pipeline().parameters.workspace",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "lakehouse": {
+              "value": {
+                "value": "@pipeline().parameters.gold_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "bronze_lhs": {
+              "value": {
+                "value": "@pipeline().parameters.bronze_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          },
+          "sessionTag": "highcon_2"
+        }
+      },
+      {
+        "name": "NB_ITRC_FOR_CURATE_GOLD",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "NB_CREATE_SILVER_VIEWS_ST_1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": {
+            "value": "@pipeline().parameters.itrc_for_curate_gold",
+            "type": "Expression"
+          },
+          "workspaceId": {
+            "value": "@pipeline().parameters.workspace",
+            "type": "Expression"
+          },
+          "parameters": {
+            "metadata": {
+              "value": {
+                "value": "@string(activity('ACT_ITRC_FIL_GOLD_STEP_1').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "lakehouse": {
+              "value": {
+                "value": "@pipeline().parameters.silver_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "workspace": {
+              "value": {
+                "value": "@pipeline().parameters.workspace",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "destination_lhs": {
+              "value": {
+                "value": "@pipeline().parameters.gold_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          },
+          "sessionTag": "highcon"
+        }
+      },
+      {
+        "name": "NB_ITRC_FOR_CURATE_GOLD_2",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "NB_CREATE_SILVER_VIEWS_ST_2",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": {
+            "value": "@pipeline().parameters.itrc_for_curate_gold",
+            "type": "Expression"
+          },
+          "workspaceId": {
+            "value": "@pipeline().parameters.workspace",
+            "type": "Expression"
+          },
+          "parameters": {
+            "metadata": {
+              "value": {
+                "value": "@string(activity('ACT_ITRC_FIL_GOLD_STEP_2').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "lakehouse": {
+              "value": {
+                "value": "@pipeline().parameters.gold_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "workspace": {
+              "value": {
+                "value": "@pipeline().parameters.workspace",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "destination_lhs": {
+              "value": {
+                "value": "@pipeline().parameters.gold_lhs",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          },
+          "sessionTag": "highcon_2"
+        }
+      }
+    ],
+    "parameters": {
+      "silver_lhs": {
+        "type": "string"
+      },
+      "gold_lhs": {
+        "type": "string"
+      },
+      "workspace": {
+        "type": "string"
+      },
+      "metadata": {
+        "type": "array"
+      },
+      "silver_views": {
+        "type": "string"
+      },
+      "optimize_table": {
+        "type": "string"
+      },
+      "itrc_for_curate_gold": {
+        "type": "string"
+      },
+      "bronze_lhs": {
+        "type": "string"
+      }
+    }
+  }
+}

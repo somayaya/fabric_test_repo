@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataPipeline",
+    "displayName": "PL_DATA_DS_To_LKS_BRONZE"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "4486cf34-28ad-a980-4eed-666e5c29dc95"
+  }
+}
